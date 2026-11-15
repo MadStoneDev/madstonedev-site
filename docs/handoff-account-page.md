@@ -1,237 +1,202 @@
 # Handoff — Azimuth account page (export + deletion) on madstone.dev
 
-For the session building `/azimuth/account` (login → export data → delete account) on
-**madstone.dev**. Everything below is read straight from the Azimuth app repo
-(`azimuth-compass/`) — its `server/` folder, `README.md`, and `src/`. **No app code was
-changed to produce this note.**
+For the session building `/azimuth/account` (login → export → delete) on **madstone.dev**
+(`madstonedev-site`). Read straight from the current Azimuth app repo
+(`azimuth-compass`, branch `feature/explorer`, tip `fffc346`). **No app code was changed.**
 
-Two things in the original brief do **not** exist in the code; they are called out inline so
-you don't build against them:
-- There is **no `src/utils/gpx.ts`** and no GPX export code anywhere in the app (see §7).
-- The `waypoints` collection has **no elevation, notes/description, "sight" JSON, or
-  tombstone/deleted fields** (see §2). Deletes are hard deletes, not tombstones.
+Backend: self-hosted PocketBase at **`https://azimuthpb.madstone.dev`** (PB 0.23+; app SDK
+`pocketbase ^0.28.2`, so the `@request.body` rule token applies). The page acts with the
+**signed-in user's own token** — no superuser/admin secret on the site.
 
-Backend is self-hosted PocketBase at **`https://azimuthpb.madstone.dev`** (PB 0.23+; the app
-uses SDK `pocketbase ^0.28.2`, so the `@request.body` rule token applies). The app only ever
-authenticates as a **regular user** (email/password) and reads/writes its own rows via
-owner-scoped API rules. **No superuser credential ships in the app** — match that on the web
-page: use the signed-in user's own token (the agreed model for this page).
+## 0. Build decisions (from Richard)
 
----
-
-## 0. Confirmed decisions + env (from Richard)
-
-- **Auth model:** user-token only. The page proxies the signed-in user's own PocketBase session;
-  **no admin/superuser secret on the madstone.dev server.**
-- **Emails:** PocketBase sends them. SMTP is configured and working (password reset works today).
-  The post-deletion confirmation goes through an **`onRecordAfterDeleteSuccess` hook on the
-  `users` collection** — approved; write that hook as part of this work.
-- **PocketBase JS SDK:** approved to add to the site (`pocketbase`).
-- **Env vars** (set in Coolify, never in the repo):
-  - `AZIMUTH_PB_URL` → `https://azimuthpb.madstone.dev`
-  - `REVENUECAT_SECRET_KEY` → the RevenueCat v1 **secret** key (Richard sets the value in Coolify;
-    server-side only, never `NEXT_PUBLIC_`).
-- **Topology:** madstone.dev and PocketBase are **both on Coolify but on different servers**. So
-  server-to-server calls from the Next.js routes go over the public network (`https://azimuthpb…`),
-  not localhost/an internal hostname — factor that into CORS/allowed-origins and timeouts.
+- **User-token model.** Server routes act with the user's own PocketBase token. No admin secret.
+- **One env var only: `AZIMUTH_PB_URL`** (server-only) = `https://azimuthpb.madstone.dev`.
+- **The site does NOT delete the RevenueCat customer.** A **PocketBase hook**
+  (`onRecordAfterDeleteSuccess` on `users`) deletes the RevenueCat customer and sends the
+  post-deletion confirmation email. The web delete route only deletes waypoints + the user.
+- **PocketBase backups are kept 7 days** — the public copy says "removed from backups within 7 days".
 
 ---
 
-## 1. Auth collection + fields for JSON export
+## 1. Auth collection + JSON export fields
 
-**Collection: `users`** — the PocketBase default **auth** collection (Identity/Password). No
-custom profile fields have been added to it; the app reads only `id` and `email` from the
-record (`src/auth.ts` → `readUser()`: `{ id: r.id, email: r.email }`).
+**Collection: `users`** — PocketBase default **auth** collection (Identity/Password). No custom
+profile fields; the app reads only `id` and `email` (`src/auth.ts`).
 
-Fields that are safe/useful to include in a JSON export (standard PB auth system fields,
-returned by an authenticated `view` of the user's own record):
+JSON export — safe/useful standard auth system fields from the user's own `view`:
 
-| Field             | Include? | Notes |
-|-------------------|----------|-------|
-| `id`              | yes      | 15-char PB record id. Also the RevenueCat App User ID (see §6). |
-| `email`           | yes      | The account's email. |
-| `verified`        | yes      | Email-verification flag (verification is optional for launch). |
-| `emailVisibility` | optional | Usually `false`; low value but harmless. |
-| `created`         | yes      | System timestamp. |
-| `updated`         | yes      | System timestamp. |
-| `password` / `tokenKey` | **never** | Secret auth material; PB never returns these over the API anyway. |
-
-There are no name/avatar/profile fields to export — the account is just credentials + email.
-
----
+| Field | Include | Notes |
+|---|---|---|
+| `id` | yes | 15-char PB record id. Also the RevenueCat App User ID (§6). |
+| `email` | yes | Account email. |
+| `verified` | yes | Email-verification flag. |
+| `emailVisibility` | optional | Usually `false`. |
+| `created` / `updated` | yes | System timestamps. |
+| `password` / `tokenKey` | **never** | Secret; PB never returns them anyway. |
 
 ## 2. `waypoints` collection — every field
 
-**Collection: `waypoints`** (type **base**). Cloud copy of a user's waypoints for cross-device
-sync (the paid "Explorer" feature). The app's local AsyncStorage store is the source of truth;
-`updatedAt` drives last-write-wins. Source: `server/README.md`, `server/waypoints.schema.json`,
-and `src/sync.ts`.
+**Collection: `waypoints`** (base). Cloud copy of a user's waypoints for cross-device sync.
+Local store is source of truth; `updatedAt` drives last-write-wins. Free accounts sync up to 3,
+Explorer unlimited (enforced by the app, not these rules).
 
-| Field       | Type                | Required | Constraints / meaning |
-|-------------|---------------------|----------|-----------------------|
-| `owner`     | relation → `users`  | yes      | **This is the user relation field** (name = `owner`). `maxSelect: 1`, **`cascadeDelete: true`**. |
-| `clientId`  | text                | yes      | `max 64`. The app's local `Waypoint.id`; stable across syncs. Unique per owner. |
-| `name`      | text                | yes      | `max 100`. |
-| `lat`       | number              | yes      | `min -90, max 90`. |
-| `lon`       | number              | yes      | `min -180, max 180`. |
-| `updatedAt` | number              | yes      | Epoch **ms**, app-controlled. The LWW conflict key. |
-| `id`        | text (system)       | auto     | PB record id. |
-| `created`   | datetime (system)   | auto     | PB system. |
-| `updated`   | datetime (system)   | auto     | PB system. |
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `owner` | relation → `users` | yes | **user relation field**; `maxSelect 1`, **cascadeDelete ON**. |
+| `clientId` | text | yes | `max 64`. App's local `Waypoint.id`; stable across syncs. Unique per owner. |
+| `name` | text | yes | `max 100`. |
+| `lat` | number | yes | `-90..90`. |
+| `lon` | number | yes | `-180..180`. |
+| `updatedAt` | number | yes | epoch **ms**, app-controlled (LWW key). |
+| `sight` | **json** | **no** | **Added in the audit fixes** (migration `server/pb_migrations/1763200000_waypoints_add_sight.js`). Max 2000 bytes. Sighted waypoints only. Shape below. |
+| `id` / `created` / `updated` | system | auto | PB system fields. |
 
 Unique index: `CREATE UNIQUE INDEX idx_waypoints_owner_client ON waypoints (owner, clientId)`.
 
-**Fields the brief asked about that do NOT exist:** there is no `elevation`/`ele`, no
-`description`/`notes`, no `sight` (JSON) field, and **no tombstone/`deleted` field**. The sync
-layer hard-deletes (`src/sync.ts` → `deleteRemote` removes the row; there are no audit/tombstone
-columns). So a JSON export per waypoint is exactly: `{ id, clientId, name, lat, lon, updatedAt,
-created, updated }`. A GPX export can only populate name + lat/lon (no `<ele>` — no elevation is
-stored). See §7.
-
----
-
-## 3. Other per-user collections; Backtrack trails
-
-**There are only two collections on the server: `users` and `waypoints`.** `server/README.md`
-documents exactly these two and nothing else. No settings, bearings, sightings, or history
-collection exists server-side.
-
-Everything else the app keeps is **device-only** in AsyncStorage and never reaches PocketBase:
-- waypoints working copy (`azimuth.waypoints.v1`), settings, and session state
-  (`azimuth.session.v1`: current mode, locked prismatic bearing, active waypoint id).
-
-**"Backtrack trails":** there is **no Backtrack/trails feature in the codebase at all** —
-no trail collection, no trail model, no trail sync. The word "trail" appears only as marketing
-copy ("trailhead" as an example of a saved waypoint). So: nothing trail-shaped is sent to
-PocketBase, because the feature doesn't exist. If the app later adds on-device trails, they'd be
-AsyncStorage like everything else, deletable in the app — but today there is nothing to say about
-them beyond "not on the server."
-
----
-
-## 4. Does the `owner` relation cascade-delete?
-
-**Yes, per the repo.** Both:
-- `server/waypoints.schema.json`: `"owner"` field has `"cascadeDelete": true`.
-- `server/README.md`: "`owner` … **cascade delete ON**", and the users-collection section says
-  deleting a user removes their synced waypoints automatically.
-- `src/auth.ts` `deleteAccount()` comment relies on it: *"the waypoints 'owner' relation uses
-  cascade delete, so synced waypoints go with it."*
-
-README marks this **Status: done on azimuthpb.madstone.dev**. Caveat: this is what the repo
-declares; the live collection setting can't be verified from the repo. **Confirm on the live PB**
-before trusting cascade — if for any reason it's off, the web page must delete the user's
-`waypoints` rows explicitly before deleting the account. (With the user-token model, the owner
-Delete rule in §5 allows that.)
-
----
-
-## 5. Current API rules (from the repo)
-
-**`users`** (from `server/README.md`):
-- **Create:** public (empty rule) — anyone can self-register.
-- **List:** locked (superuser only).
-- **View:** `id = @request.auth.id`
-- **Update:** `id = @request.auth.id`
-- **Delete:** `id = @request.auth.id`  ← enables owner self-delete (what this page relies on).
-
-**`waypoints`** (from `server/waypoints.schema.json`, verbatim):
-- **List:**   `@request.auth.id != "" && owner = @request.auth.id`
-- **View:**   `@request.auth.id != "" && owner = @request.auth.id`
-- **Create:** `@request.auth.id != "" && @request.body.owner = @request.auth.id`
-- **Update:** `@request.auth.id != "" && owner = @request.auth.id`
-- **Delete:** `@request.auth.id != "" && owner = @request.auth.id`
-
-Implication for the web page: a signed-in user can `getFullList()` their own waypoints (export),
-`delete()` their own waypoints, and `delete(id)` their own user record — all with their **own**
-token. No admin token needed. (`@request.body` is the PB 0.23+ token; older PB used
-`@request.data`.)
-
----
-
-## 6. RevenueCat App User ID
-
-**It is the PocketBase `users` record `id`** — not the email, not a UUID.
-
-- `src/auth.ts` header: *"The account id is also used as the RevenueCat app-user-id so the
-  Explorer entitlement follows the user across devices/platforms."*
-- Wiring — `App.tsx:135`:
-  ```ts
-  // Link the RevenueCat identity to the signed-in account (cross-device unlock).
-  useEffect(() => {
-    setPurchasesUser(auth.user?.id ?? null);
-  }, [auth.user?.id]);
-  ```
-  `auth.user.id` is the PB record id (`src/auth.ts` `readUser()`).
-- `logIn` is called in **`src/iap.ts:41–47`**:
-  ```ts
-  export async function setPurchasesUser(accountId: string | null): Promise<void> {
-    if (!RC_CONFIGURED) return;
-    configurePurchases();
-    try {
-      if (accountId) await Purchases.logIn(accountId);
-      else await Purchases.logOut();
-    } catch { /* ignore — entitlement reconciles on next fetch */ }
-  }
-  ```
-
-So when deleting an account on the web, the RevenueCat customer to delete (via the RevenueCat
-**secret** server API, server-side only) is the one whose **App User ID == the PocketBase user
-`id`**. Entitlement is `explorer`; product `explorer_lifetime` (`src/config.ts`). Note:
-RevenueCat keys in `src/config.ts` are currently empty (dev-unlock stub), so in the live app the
-customer is only created once real keys + a purchase exist — deletion should treat "customer not
-found" (404) as success.
-
----
-
-## 7. GPX exporter — DOES NOT EXIST
-
-There is **no `src/utils/gpx.ts`** and **no GPX code anywhere** in `azimuth-compass` (grepped
-the whole repo for `gpx`, `<wpt`, `<trk`, `topografix`, `xmlns` — zero hits). The app has never
-exported GPX; waypoints live in AsyncStorage and sync as PocketBase rows only. There is likewise
-**no "Azimuth extensions namespace"** to match, because no GPX is emitted anywhere.
-
-So the web page's GPX export must be **written from scratch**. The data you have per waypoint is
-`name`, `lat`, `lon`, `updatedAt` (epoch ms) — and `created`/`updated`. **No elevation is
-stored**, so `<ele>` can't be populated. A faithful minimal GPX 1.1 mapping of what exists:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Azimuth" xmlns="http://www.topografix.com/GPX/1/1">
-  <wpt lat="{lat}" lon="{lon}">
-    <name>{name, XML-escaped}</name>
-    <time>{new Date(updatedAt).toISOString()}</time>
-  </wpt>
-  <!-- one <wpt> per waypoint -->
-</gpx>
+`sight` JSON shape (from `src/waypoints.ts` `SightInfo` / README):
+```json
+{ "source": "sighted", "originLat": -27.4391, "originLon": 152.9478,
+  "originAccuracy": 6, "bearingTrue": 251.3, "bearingMag": 245.0, "distance": 350 }
 ```
 
-If you want a custom Azimuth extension (e.g. to round-trip `clientId`), define your own namespace
-on the web side and document it — there's nothing in the app to stay compatible with. Keep JSON
-as the lossless export (all fields) and GPX as the waypoints-only, interchange format.
+**How deletions sync (point of truth for the web delete):** deletes are **hard deletes of the
+row**. There is **no server-side `deleted`/tombstone column** — nothing on the server marks a
+deleted row. Tombstones are **client-side only**: a device keeps a local tombstone until it
+confirms the server row is gone, and `syncedTo` records which account's server is known to hold a
+row so other devices delete their copy instead of re-uploading it (`src/utils/syncPlan.ts`,
+`src/sync.ts`). So the web page deletes by **removing the rows outright** — there is no flag to set.
 
----
+## 3. Other per-user collections; trails
 
-## Quick checklist for the account page
+**Only two collections exist: `users` and `waypoints`.** No settings/bearings/history collection.
+**Backtrack trails and imported GPX trails are device-only** — they live in the app's file store /
+AsyncStorage (`src/backtrack.ts`, `src/utils/trail.ts`, `src/fileStore.ts`) and are **never sent
+to PocketBase**. Only waypoints sync. The public page should say trails stay on the phone.
 
-- Public explanation **above** the login (app name *Azimuth*, developer *MadStoneDev*; what's
-  deleted, what's kept, how long — PB backup retention is an ops fact to confirm with Richard,
-  not in the repo). Reviewer must read it without logging in.
-- Login via `pb.collection('users').authWithPassword(email, password)`; "Forgot password?" via
-  `requestPasswordReset(email)` (PB reveals nothing about whether the email exists — matches the
-  app's own handling in `src/auth.ts`). Email fallback for stuck users.
-- Export: `pb.collection('waypoints').getFullList()` + the user record → JSON (everything) and
-  GPX (waypoints). User token only.
-- Delete: re-ask password, require typing `DELETE`; call the RevenueCat secret API server-side to
-  delete the customer (App User ID = PB user id), then `pb.collection('users').delete(id)`
-  (cascades waypoints — but confirm cascade is live, §4). Confirmation email: PocketBase-side
-  (hook/mailer), per the agreed model.
-- Say explicitly: purchase belongs to the App Store / Google Play account; deletion doesn't
-  refund it; **Restore purchases** still works. Backtrack trails aren't stored server-side
-  (and currently aren't a feature at all) — nothing to delete there.
-- HTTPS only; set PocketBase allowed origins so only the madstone.dev page can call it from a
-  browser.
+## 4. Cascade delete + explicit deletion
 
-**Sources:** `azimuth-compass/server/README.md`, `azimuth-compass/server/waypoints.schema.json`,
-`azimuth-compass/src/auth.ts`, `src/sync.ts`, `src/waypoints.ts`, `src/session.ts`,
-`src/config.ts`, `src/iap.ts`, `App.tsx`.
+- **Cascade: ON, per the repo** — `server/waypoints.schema.json` (`"cascadeDelete": true`) and
+  `server/README.md` ("cascade delete ON").
+- **The app deletes waypoints explicitly before the user** (`src/auth.ts` `deleteAccount`,
+  README "Account deletion"): fresh login (`authRefresh`, re-password if needed) → delete every
+  `waypoints` row one by one with the user's token → verify none remain (abort if any can't be
+  deleted, so no orphaned location data) → delete the user. Cascade is only a backstop.
+- **The web delete route should do the same:** delete the user's waypoints explicitly, confirm
+  zero remain, then delete the user record.
+- *Caveat:* cascade can only be verified by a superuser in the Admin UI — can't be confirmed from
+  the repo. The explicit delete makes the page correct regardless.
+
+## 5. API rules (from the repo)
+
+**`users`:** Create = public (empty) · List = locked · View/Update/Delete = `id = @request.auth.id`.
+
+**`waypoints`** (verbatim from `waypoints.schema.json`):
+- List / View / Update / Delete: `@request.auth.id != "" && owner = @request.auth.id`
+- Create: `@request.auth.id != "" && @request.body.owner = @request.auth.id`
+
+So a signed-in user can, with their **own** token: `getFullList()` their waypoints (export),
+`delete(id)` each waypoint, and `delete(id)` their own user record. No admin token needed.
+
+## 6. RevenueCat
+
+- **App User ID = the PocketBase `users` record `id`** (not email). `src/auth.ts` header + wiring
+  in `App.tsx` (`setPurchasesUser(auth.user?.id ?? null)`).
+- **`logIn` is called in `src/iap.ts`**: `await Purchases.logIn(want)` where `want` is the account
+  id (`setPurchasesUser` / the entitlement reconcile effect).
+- **Entitlement ID: `explorer_lifetime`** (`src/config.ts`: `RC_ENTITLEMENT = 'explorer_lifetime'`,
+  `RC_PRODUCT_LIFETIME = 'explorer_lifetime'`).
+- The **site does not touch RevenueCat** (decision §0). The PocketBase `users`
+  `onRecordAfterDeleteSuccess` hook deletes the customer whose App User ID == the user's `id`.
+
+## 7. GPX exporter — from `src/utils/gpx.ts` (copy, exporter part)
+
+Namespace: **`AZIMUTH_NS = 'https://madstone.dev/azimuth/gpx/1'`**, declared as `xmlns:azimuth`.
+GPX 1.1, `creator="Azimuth"`. The web export is **waypoints only** (tracks are device-only, §3),
+but keep the exact format so files match the app. The server has `name`, `lat`, `lon`,
+`updatedAt` (→ `<time>`), and `sight` (→ `<azimuth:sight>`); there is no elevation/desc on the
+server, so those are simply omitted.
+
+```ts
+export const AZIMUTH_NS = 'https://madstone.dev/azimuth/gpx/1';
+const GPX_NS = 'http://www.topografix.com/GPX/1/1';
+
+export interface GpxSight {
+  originLat: number; originLon: number; originAccuracy: number | null;
+  bearingTrue: number; bearingMag: number | null; distance: number;
+}
+export interface GpxWaypoint {
+  name: string; lat: number; lon: number;
+  time?: number; desc?: string; ele?: number; sight?: GpxSight;
+}
+
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[ch]!);
+// eslint-disable-next-line no-control-regex
+const clean = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, '');
+const text = (s: string) => esc(clean(s));
+const num = (n: number, dp: number) => String(parseFloat(n.toFixed(dp)));
+const iso = (ms: number) => new Date(ms).toISOString();
+
+function wptXml(w: GpxWaypoint): string {
+  const parts = [`  <wpt lat="${num(w.lat, 7)}" lon="${num(w.lon, 7)}">`];
+  if (w.ele != null && Number.isFinite(w.ele)) parts.push(`    <ele>${num(w.ele, 1)}</ele>`);
+  if (w.time != null && Number.isFinite(w.time)) parts.push(`    <time>${iso(w.time)}</time>`);
+  parts.push(`    <name>${text(w.name)}</name>`);
+  if (w.desc) parts.push(`    <desc>${text(w.desc)}</desc>`);
+  if (w.sight) {
+    const s = w.sight;
+    const attrs = [
+      `originLat="${num(s.originLat, 7)}"`,
+      `originLon="${num(s.originLon, 7)}"`,
+      s.originAccuracy != null ? `originAccuracy="${num(s.originAccuracy, 1)}"` : '',
+      `bearingTrue="${num(s.bearingTrue, 2)}"`,
+      s.bearingMag != null ? `bearingMag="${num(s.bearingMag, 2)}"` : '',
+      `distance="${num(s.distance, 1)}"`,
+    ].filter(Boolean).join(' ');
+    parts.push(`    <extensions><azimuth:sight ${attrs}/></extensions>`);
+  }
+  parts.push('  </wpt>');
+  return parts.join('\n');
+}
+
+export function buildGpx(doc: { name?: string; waypoints?: GpxWaypoint[]; time?: number }): string {
+  const head = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    `<gpx version="1.1" creator="Azimuth" xmlns="${GPX_NS}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:azimuth="${AZIMUTH_NS}" xsi:schemaLocation="${GPX_NS} http://www.topografix.com/GPX/1/1/gpx.xsd">`,
+    '  <metadata>',
+    ...(doc.name ? [`    <name>${text(doc.name)}</name>`] : []),
+    `    <time>${iso(doc.time ?? Date.now())}</time>`,
+    '  </metadata>',
+  ];
+  return [...head, ...(doc.waypoints ?? []).map(wptXml), '</gpx>', ''].join('\n');
+}
+
+export function gpxFileName(name: string, fallback = 'Azimuth'): string {
+  const base = clean(name)
+    .replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim()
+    .replace(/^\.+/, '').slice(0, 80).trim();
+  return `${base || fallback}.gpx`;
+}
+```
+
+Mapping a `waypoints` row → `GpxWaypoint`: `{ name, lat, lon, time: updatedAt, sight: row.sight
+? { originLat, originLon, originAccuracy: originAccuracy ?? null, bearingTrue, bearingMag:
+bearingMag ?? null, distance } : undefined }`.
+
+## 8. Email templates + hooks in `server/`
+
+- **Branded email templates: `server/email-templates/`** — five files: `verification.html`,
+  `password-reset.html`, `email-change.html`, `otp.html`, `login-alert.html` (installed by pasting
+  into the PB Admin UI; see `server/README.md`). `login-alert.html` already links to
+  `https://madstone.dev/azimuth/account`.
+- **Hook files: none yet.** `server/` has no `pb_hooks/` directory. The only server JS is
+  `server/pb_migrations/1763200000_waypoints_add_sight.js` (the `sight` field migration). The
+  `onRecordAfterDeleteSuccess` deletion hook (RevenueCat delete + confirmation email) is a **TODO**
+  — it must be written and dropped into the live server's `pb_hooks/`, and needs the RevenueCat
+  **secret** in PocketBase's own environment (not the site).
+
+**Sources:** `azimuth-compass` @ `fffc346` — `server/README.md`, `server/waypoints.schema.json`,
+`server/pb_migrations/1763200000_waypoints_add_sight.js`, `server/email-templates/`,
+`src/config.ts`, `src/auth.ts`, `src/waypoints.ts`, `src/sync.ts`, `src/utils/syncPlan.ts`,
+`src/iap.ts`, `src/utils/gpx.ts`, `App.tsx`.
