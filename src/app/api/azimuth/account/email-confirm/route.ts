@@ -2,21 +2,15 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { confirmEmailChange, PbError } from "@/lib/azimuth-pb";
-import { jsonError, mapError, readJson, str } from "@/lib/azimuth-api";
+import { badOrigin, jsonError, mapError, readJson, str } from "@/lib/azimuth-api";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
-  const origin = req.headers.get("origin");
-  if (origin) {
-    try {
-      if (new URL(origin).host !== req.nextUrl.host) return jsonError(403, "Invalid request.");
-    } catch {
-      return jsonError(403, "Invalid request.");
-    }
-  }
+  const bad = badOrigin(req, "az-email-confirm");
+  if (bad) return bad;
   if (!rateLimit(clientKey(req, "az-email-confirm"), 10, 15 * 60_000)) {
     return jsonError(429, "Too many attempts. Please wait a little and try again.");
   }

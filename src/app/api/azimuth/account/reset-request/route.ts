@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { requestPasswordReset } from "@/lib/azimuth-pb";
-import { jsonError, readJson, str } from "@/lib/azimuth-api";
+import { badOrigin, jsonError, readJson, str } from "@/lib/azimuth-api";
 import { clientKey, rateLimit, EMAIL_RE } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -16,14 +16,8 @@ const GENERIC = {
 
 export async function POST(req: NextRequest) {
   // Origin check (no session yet, so no CSRF token to check here).
-  const origin = req.headers.get("origin");
-  if (origin) {
-    try {
-      if (new URL(origin).host !== req.nextUrl.host) return jsonError(403, "Invalid request.");
-    } catch {
-      return jsonError(403, "Invalid request.");
-    }
-  }
+  const bad = badOrigin(req, "az-reset");
+  if (bad) return bad;
   if (!rateLimit(clientKey(req, "az-reset"), 4, 15 * 60_000)) {
     return jsonError(429, "Too many attempts. Please wait a little and try again.");
   }

@@ -64,22 +64,73 @@ export function getSessionToken(req: NextRequest): string | null {
 }
 
 /**
- * Guard a mutating request: the request must come from our own origin and carry
- * a CSRF header matching the CSRF cookie. Returns true when the request is OK.
+ * The set of hostnames we accept as our own public origin.
+ *
+ * Behind Coolify's reverse proxy the request Next.js sees is the internal one,
+ * so `req.nextUrl.host` is not reliably the public host (it can be an internal
+ * container host). The browser's Origin header carries the real public host
+ * (e.g. `madstone.dev`), and the proxy forwards the public host in
+ * `x-forwarded-host` / `Host`. We build the allow-list from those, and accept
+ * both the apex and the `www.` form so the site can serve either. An optional
+ * `AZIMUTH_SITE_ORIGIN` env var (comma-separated origins or hosts) can add more.
  */
-export function checkCsrf(req: NextRequest): boolean {
-  const cookie = req.cookies.get(CSRF_COOKIE)?.value;
-  const header = req.headers.get(CSRF_HEADER);
-  if (!cookie || !header || cookie !== header) return false;
-
-  // Origin check (defence in depth; SameSite=Strict already blocks cross-site).
-  const origin = req.headers.get("origin");
-  if (origin) {
+function publicHosts(req: NextRequest): Set<string> {
+  const hosts = new Set<string>();
+  const add = (raw: string | null | undefined) => {
+    if (!raw) return;
+    const host = raw.split(",")[0].trim().toLowerCase();
+    if (!host) return;
+    hosts.add(host);
+    hosts.add(host.startsWith("www.") ? host.slice(4) : "www." + host);
+  };
+  add(req.headers.get("x-forwarded-host"));
+  add(req.headers.get("host"));
+  add(req.nextUrl.host);
+  for (const part of (process.env.AZIMUTH_SITE_ORIGIN ?? "").split(",")) {
+    const p = part.trim();
+    if (!p) continue;
     try {
-      if (new URL(origin).host !== req.nextUrl.host) return false;
+      add(new URL(p).host);
     } catch {
-      return false;
+      add(p);
     }
   }
-  return true;
+  return hosts;
+}
+
+/** True when the request's Origin is one of our public hosts (or is absent). */
+export function originAllowed(req: NextRequest): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return true; // non-browser / same-origin fetch may omit Origin
+  try {
+    return publicHosts(req).has(new URL(origin).host.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+/** Non-secret request-origin fields for a diagnostic log line (no tokens). */
+export function originDebug(req: NextRequest): Record<string, string | null> {
+  return {
+    origin: req.headers.get("origin"),
+    xForwardedHost: req.headers.get("x-forwarded-host"),
+    host: req.headers.get("host"),
+    nextUrlHost: req.nextUrl.host,
+  };
+}
+
+/**
+ * Guard a mutating request on a logged-in session: it must come from our own
+ * origin and carry a CSRF header matching the CSRF cookie (double-submit).
+ * Returns null when OK, or a short reason code naming the failed check (for
+ * logging — never a token value).
+ */
+export function checkCsrf(req: NextRequest): string | null {
+  const cookie = req.cookies.get(CSRF_COOKIE)?.value;
+  const header = req.headers.get(CSRF_HEADER);
+  if (!cookie) return "csrf-cookie-missing";
+  if (!header) return "csrf-header-missing";
+  if (cookie !== header) return "csrf-mismatch";
+  if (!originAllowed(req)) return "origin-mismatch";
+  return null;
 }
