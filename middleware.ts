@@ -49,7 +49,7 @@ export function middleware(request: NextRequest) {
     pathname === "/" ||
     pathname === "/about" ||
     pathname === "/contact" ||
-    pathname === "/azimuth/privacy" ||
+    pathname.startsWith("/azimuth") ||
     pathname.startsWith("/_next");
 
   if (!isKnownRoute && !isStaticAsset) {

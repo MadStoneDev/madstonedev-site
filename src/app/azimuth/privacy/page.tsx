@@ -28,6 +28,23 @@ const SECTIONS: { heading: string; body: ReactNode }[] = [
     body: "A waypoint is a spot you choose to save, with its exact position. When you're signed in, your saved waypoints, including their exact positions, are stored on my own server so they sync across your devices. They're tied to your account, kept only so the app can give them back to you, and not shared or used for anything else. If you don't sign in, nothing is stored on the server.",
   },
   {
+    heading: "Export or delete your data",
+    body: (
+      <>
+        You can export your account data or delete your account at any time,
+        from the app (Settings → Account) or on the web at{" "}
+        <Link
+          href="/azimuth/account"
+          className="text-accent underline underline-offset-2"
+        >
+          madstone.dev/azimuth/account
+        </Link>
+        . Deleting removes your account, email and synced waypoints from the
+        server; deleted data is cleared from backups within 7 days.
+      </>
+    ),
+  },
+  {
     heading: "Camera",
     body: "The app uses the camera only to show the live view for prismatic sighting, so you can line up a landmark and read its bearing. The camera view is shown on screen in the moment. It is never recorded, saved or sent anywhere.",
   },
