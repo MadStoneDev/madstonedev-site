@@ -24,6 +24,10 @@ const SECTIONS: { heading: string; body: ReactNode }[] = [
     body: "The compass collects nothing. Azimuth Compass has no analytics, no advertising and no third-party tracking, and what you do with the compass isn't sent to me or to anyone else. Azimuth is adding an optional account so you can save waypoints and use them across your devices. You don't need an account to use the compass. If you create one, the details you use to sign in and your saved waypoints are stored on my own server so they can sync, and nothing else is collected.",
   },
   {
+    heading: "Saved waypoints",
+    body: "A waypoint is a spot you choose to save, with its exact position. When you're signed in, your saved waypoints, including their exact positions, are stored on my own server so they sync across your devices. They're tied to your account, kept only so the app can give them back to you, and not shared or used for anything else. If you don't sign in, nothing is stored on the server.",
+  },
+  {
     heading: "Camera",
     body: "The app uses the camera only to show the live view for prismatic sighting, so you can line up a landmark and read its bearing. The camera view is shown on screen in the moment. It is never recorded, saved or sent anywhere.",
   },
@@ -34,6 +38,10 @@ const SECTIONS: { heading: string; body: ReactNode }[] = [
   {
     heading: "Motion sensors",
     body: "The app reads the magnetometer and accelerometer to work out your heading. These readings stay on the device and are not stored or shared.",
+  },
+  {
+    heading: "Purchases",
+    body: "Any paid features are bought through the app store on your device, and the purchase is handled by RevenueCat, which manages the purchase and tells the app what you've bought. The app store processes your payment under its own privacy terms. I don't see or store your card details.",
   },
   {
     heading: "Works offline",

@@ -21,6 +21,7 @@ export default function AppTemplate({ product }: { product: Product }) {
   const hasStore = Boolean(product.store?.appStore || product.store?.googlePlay);
   const privacyHref = product.privacyPath || product.privacyUrl;
   const privacyExternal = Boolean(product.privacyUrl && !product.privacyPath);
+  const termsHref = product.termsPath;
 
   return (
     <div className="on-dark min-h-dvh bg-dark text-bg">
@@ -177,9 +178,12 @@ export default function AppTemplate({ product }: { product: Product }) {
                   </dd>
                 </div>
               ))}
-              {privacyHref && (
-                <div className="pt-5">
-                  <PrivacyLink href={privacyHref} external={privacyExternal} />
+              {(privacyHref || termsHref) && (
+                <div className="flex flex-wrap gap-x-8 gap-y-3 pt-5">
+                  {privacyHref && (
+                    <PrivacyLink href={privacyHref} external={privacyExternal} />
+                  )}
+                  {termsHref && <TermsLink href={termsHref} />}
                 </div>
               )}
             </dl>
@@ -208,8 +212,16 @@ export default function AppTemplate({ product }: { product: Product }) {
                     {p}
                   </p>
                 ))}
-                {privacyHref && (
-                  <PrivacyLink href={privacyHref} external={privacyExternal} />
+                {(privacyHref || termsHref) && (
+                  <div className="flex flex-wrap gap-x-8 gap-y-3">
+                    {privacyHref && (
+                      <PrivacyLink
+                        href={privacyHref}
+                        external={privacyExternal}
+                      />
+                    )}
+                    {termsHref && <TermsLink href={termsHref} />}
+                  </div>
                 )}
               </div>
             </section>
@@ -283,6 +295,17 @@ function PrivacyLink({ href, external }: { href: string; external: boolean }) {
   return (
     <Link href={href} className={className}>
       Read the full privacy policy →
+    </Link>
+  );
+}
+
+function TermsLink({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      className="font-semibold text-bg underline underline-offset-2 hover:text-accent-dark"
+    >
+      Read the terms of use →
     </Link>
   );
 }

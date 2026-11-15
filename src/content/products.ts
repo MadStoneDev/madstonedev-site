@@ -96,6 +96,8 @@ export interface Product {
   privacyPath?: string;
   /** External privacy policy (lives on the app's own domain). */
   privacyUrl?: string;
+  /** Internal terms page path hosted on this site, if any. */
+  termsPath?: string;
   privacyRows?: InfoRow[];
   builtWith?: string[];
   /** Short paragraphs for an "about this app" / "made in Australia" panel. */
@@ -188,6 +190,7 @@ export const PRODUCTS: Product[] = [
       },
     ],
     privacyPath: "/azimuth/privacy",
+    termsPath: "/azimuth/terms",
     privacyRows: [
       {
         term: "Camera",
