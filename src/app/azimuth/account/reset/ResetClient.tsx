@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { api } from "../client";
-import { CARD, GOLD_BTN, INPUT, LABEL, LINK, Notice } from "../ui";
+import { PasswordInput } from "../PasswordInput";
+import { CARD, GOLD_BTN, LABEL, LINK, Notice } from "../ui";
 
 export default function ResetClient() {
   const [token, setToken] = useState<string | null>(null);
@@ -79,30 +80,26 @@ export default function ResetClient() {
             <label className={LABEL} htmlFor="az-new-pw">
               New password
             </label>
-            <input
+            <PasswordInput
               id="az-new-pw"
-              className={INPUT}
-              type="password"
               autoComplete="new-password"
               required
               minLength={8}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={setPassword}
             />
           </div>
           <div>
             <label className={LABEL} htmlFor="az-new-pw2">
               Confirm new password
             </label>
-            <input
+            <PasswordInput
               id="az-new-pw2"
-              className={INPUT}
-              type="password"
               autoComplete="new-password"
               required
               minLength={8}
               value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
+              onChange={setConfirm}
             />
           </div>
 

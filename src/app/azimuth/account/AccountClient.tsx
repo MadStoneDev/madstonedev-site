@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { api } from "./client";
+import { PasswordInput } from "./PasswordInput";
 import {
   CARD,
   DANGER_BTN,
@@ -174,14 +175,12 @@ function SignedOut({ onSignedIn }: { onSignedIn: () => Promise<boolean> }) {
               <label className={LABEL} htmlFor="az-password">
                 Password
               </label>
-              <input
+              <PasswordInput
                 id="az-password"
-                className={INPUT}
-                type="password"
                 autoComplete="current-password"
                 required
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={setPassword}
               />
             </div>
           )}
@@ -387,14 +386,12 @@ function DeleteModal({
             <label className={LABEL} htmlFor="az-del-pw">
               Your password
             </label>
-            <input
+            <PasswordInput
               id="az-del-pw"
-              className={INPUT}
-              type="password"
               autoComplete="current-password"
               required
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={setPassword}
             />
           </div>
           <div>
