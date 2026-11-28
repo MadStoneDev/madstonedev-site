@@ -12,6 +12,7 @@ const TO = "hello@madstone.dev";
 const PRODUCT_LABELS: Record<string, string> = {
   justsent: "JustSent (mobile app)",
   justnoted: "JustNoted (mobile app)",
+  "lfu-companion": "LFU Companion (mobile app)",
   "bustin-out": "Bustin' Out",
 };
 

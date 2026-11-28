@@ -387,6 +387,65 @@ export const PRODUCTS: Product[] = [
     ogTagline: "A notepad you can trust.",
   },
 
+  {
+    slug: "lfu-companion",
+    name: "LFU Companion",
+    type: "mobile",
+    status: "in-development",
+    hasPage: true,
+    tagline:
+      "A companion app for [Last Fortress: Underground] that keeps count of your resources and works out build times.",
+    heroBody:
+      "I kept doing sums on the back of an envelope while playing, so I started building this. Tell it what's in your warehouse and what resource packs you're holding, and it adds up what you've really got. Tell it how long a build has left and how many workers are on it, and it tells you when it'll be done. It's in development for iPhone and Android.",
+    platforms: ["iPhone & Android (in development)"],
+    statusLabel: "In development · iPhone & Android",
+    category: "Game companion",
+    priceLabel: "Free",
+    features: [
+      {
+        title: "Resource totals",
+        body: "Enter the Stone, Iron, Z Coins and Diamonds in your warehouse, plus the packs you haven't opened yet, and see the real total for each.",
+      },
+      {
+        title: "Construction calculator",
+        body: "Put in the time left on a build and how many workers are on it (up to six), and it works out how long it'll actually take.",
+      },
+      {
+        title: "Build tracking",
+        body: "Keep a list of the buildings you're working on and see how far along each one is.",
+      },
+      {
+        title: "Stays on your phone",
+        body: "Your numbers are saved on your device. No account needed.",
+      },
+    ],
+    privacyRows: [
+      {
+        term: "Accounts & tracking",
+        detail: "No account, no ads and no analytics.",
+      },
+      {
+        term: "Where it's stored",
+        detail:
+          "Everything you enter is saved on your phone and never leaves it.",
+      },
+    ],
+    aboutHeading: "An unofficial app",
+    aboutParagraphs: [
+      "LFU Companion is a fan-made tool. It isn't made by, endorsed by or affiliated with the developers or publishers of [Last Fortress: Underground].",
+      "You type your numbers in yourself. It doesn't connect to the game or your game account.",
+    ],
+    supportEmail: "hello@madstone.dev",
+    notify: {
+      label: "Let me know when it's out",
+      key: "lfu-companion",
+    },
+    seoTitle: "LFU Companion",
+    seoDescription:
+      "LFU Companion is an unofficial companion app for Last Fortress: Underground. Total up your Stone, Iron, Z Coins and Diamonds, and work out construction times with your workers. In development for iPhone and Android.",
+    ogTagline: "Do the sums, not the envelope.",
+  },
+
   // ----------------------------------------------------------------
   // GAMES
   // ----------------------------------------------------------------

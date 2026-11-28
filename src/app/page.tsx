@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Compass, Send, FileText } from "lucide-react";
+import { Compass, Send, FileText, Calculator } from "lucide-react";
 
 import alCutout from "../../public/bustin-out-al-cutout.png";
 import tonyCutout from "../../public/bustin-out-tony-cutout.png";
@@ -57,12 +57,14 @@ export default function HomePage() {
   const azimuth = getProduct("azimuth")!;
   const justsent = getProduct("justsent")!;
   const justnoted = getProduct("justnoted")!;
+  const lfu = getProduct("lfu-companion")!;
   const bustin = getProduct("bustin-out")!;
   const webApps = productsByType("web");
 
   const mobileCards: { product: Product; icon: typeof Send }[] = [
     { product: justsent, icon: Send },
     { product: justnoted, icon: FileText },
+    { product: lfu, icon: Calculator },
   ];
 
   return (
@@ -188,7 +190,7 @@ export default function HomePage() {
             </div>
           </article>
 
-          {/* JustSent + JustNoted cards */}
+          {/* JustSent, JustNoted + LFU Companion cards */}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-6">
             {mobileCards.map(({ product, icon: Icon }) => (
               <article
