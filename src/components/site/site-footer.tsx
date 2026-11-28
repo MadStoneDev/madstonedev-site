@@ -17,7 +17,10 @@ export default function SiteFooter({ theme = "light" }: SiteFooterProps) {
   return (
     <footer className={wrap}>
       <div className="site-container flex flex-wrap justify-between gap-6 py-10 text-sm">
-        <span>© {YEAR} MadStoneDev · Brisbane, Australia</span>
+        <div className="flex flex-col gap-1">
+          <span>© {YEAR} MadStoneDev · Brisbane, Australia</span>
+          <span>MadStoneDev, a RAVENCI Solutions brand · ABN 35 664 615 205</span>
+        </div>
         <div className="flex flex-wrap gap-6">
           <Link
             href="/privacy"

@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import SiteHeader, { type HeaderLink } from "@/components/site/site-header";
 import SiteFooter from "@/components/site/site-footer";
@@ -21,8 +23,10 @@ export default function AppTemplate({ product }: { product: Product }) {
   const hasStore = Boolean(product.store?.appStore || product.store?.googlePlay);
   const privacyHref = product.privacyPath || product.privacyUrl;
   const privacyExternal = Boolean(product.privacyUrl && !product.privacyPath);
-  const termsHref = product.termsPath;
-  const accountHref = product.accountPath;
+  const termsHref = product.termsPath || product.termsUrl;
+  const termsExternal = Boolean(product.termsUrl && !product.termsPath);
+  const accountHref = product.accountPath || product.accountUrl;
+  const accountExternal = Boolean(product.accountUrl && !product.accountPath);
 
   return (
     <div className="on-dark min-h-dvh bg-dark text-bg">
@@ -118,9 +122,22 @@ export default function AppTemplate({ product }: { product: Product }) {
           </div>
 
           <div className="flex min-w-0 flex-[1_1_320px] justify-center gap-5">
-            <div className="flex h-[500px] w-[240px] items-center justify-center rounded-[44px] border-[10px] border-dark-line bg-dark-surface-2 p-6 text-center font-mono text-[13px] text-dark-muted-2">
-              [Screenshot — {product.name}]
-            </div>
+            {product.heroScreenshot ? (
+              <div className="relative h-[500px] w-[240px] overflow-hidden rounded-[44px] border-[10px] border-dark-line bg-dark-surface-2">
+                <Image
+                  src={product.heroScreenshot}
+                  alt={product.heroScreenshotAlt ?? `${product.name} screenshot`}
+                  fill
+                  sizes="220px"
+                  priority
+                  className="object-cover"
+                />
+              </div>
+            ) : (
+              <div className="flex h-[500px] w-[240px] items-center justify-center rounded-[44px] border-[10px] border-dark-line bg-dark-surface-2 p-6 text-center font-mono text-[13px] text-dark-muted-2">
+                [Screenshot — {product.name}]
+              </div>
+            )}
           </div>
         </section>
 
@@ -184,8 +201,12 @@ export default function AppTemplate({ product }: { product: Product }) {
                   {privacyHref && (
                     <PrivacyLink href={privacyHref} external={privacyExternal} />
                   )}
-                  {termsHref && <TermsLink href={termsHref} />}
-                  {accountHref && <AccountLink href={accountHref} />}
+                  {termsHref && (
+                    <TermsLink href={termsHref} external={termsExternal} />
+                  )}
+                  {accountHref && (
+                    <AccountLink href={accountHref} external={accountExternal} />
+                  )}
                 </div>
               )}
             </dl>
@@ -222,8 +243,12 @@ export default function AppTemplate({ product }: { product: Product }) {
                         external={privacyExternal}
                       />
                     )}
-                    {termsHref && <TermsLink href={termsHref} />}
-                    {accountHref && <AccountLink href={accountHref} />}
+                    {termsHref && (
+                    <TermsLink href={termsHref} external={termsExternal} />
+                  )}
+                    {accountHref && (
+                    <AccountLink href={accountHref} external={accountExternal} />
+                  )}
                   </div>
                 )}
               </div>
@@ -280,46 +305,57 @@ export default function AppTemplate({ product }: { product: Product }) {
   );
 }
 
-function PrivacyLink({ href, external }: { href: string; external: boolean }) {
-  const className =
-    "font-semibold text-bg underline underline-offset-2 hover:text-accent-dark";
+const legalLinkClass =
+  "font-semibold text-bg underline underline-offset-2 hover:text-accent-dark";
+
+function LegalLink({
+  href,
+  external,
+  children,
+}: {
+  href: string;
+  external: boolean;
+  children: ReactNode;
+}) {
   if (external) {
     return (
       <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className={className}
+        className={legalLinkClass}
       >
-        Read the full privacy policy →
+        {children}
       </a>
     );
   }
   return (
-    <Link href={href} className={className}>
+    <Link href={href} className={legalLinkClass}>
+      {children}
+    </Link>
+  );
+}
+
+function PrivacyLink({ href, external }: { href: string; external: boolean }) {
+  return (
+    <LegalLink href={href} external={external}>
       Read the full privacy policy →
-    </Link>
+    </LegalLink>
   );
 }
 
-function TermsLink({ href }: { href: string }) {
+function TermsLink({ href, external }: { href: string; external: boolean }) {
   return (
-    <Link
-      href={href}
-      className="font-semibold text-bg underline underline-offset-2 hover:text-accent-dark"
-    >
+    <LegalLink href={href} external={external}>
       Read the terms of use →
-    </Link>
+    </LegalLink>
   );
 }
 
-function AccountLink({ href }: { href: string }) {
+function AccountLink({ href, external }: { href: string; external: boolean }) {
   return (
-    <Link
-      href={href}
-      className="font-semibold text-bg underline underline-offset-2 hover:text-accent-dark"
-    >
+    <LegalLink href={href} external={external}>
       Account &amp; data deletion →
-    </Link>
+    </LegalLink>
   );
 }

@@ -98,8 +98,12 @@ export interface Product {
   privacyUrl?: string;
   /** Internal terms page path hosted on this site, if any. */
   termsPath?: string;
+  /** External terms of use (lives on the app's own domain). */
+  termsUrl?: string;
   /** Internal account (data export + deletion) page path, if any. */
   accountPath?: string;
+  /** External account deletion page (lives on the app's own domain). */
+  accountUrl?: string;
   privacyRows?: InfoRow[];
   builtWith?: string[];
   /** Short paragraphs for an "about this app" / "made in Australia" panel. */
@@ -112,6 +116,11 @@ export interface Product {
   // Web template plans
   plans?: Plan[];
   plansNote?: string;
+
+  // App template content
+  /** Phone screenshot shown in the hero device frame (path under /public). */
+  heroScreenshot?: string;
+  heroScreenshotAlt?: string;
 
   // Game template content
   /** Hero key art shown in place of the placeholder box (path under /public). */
@@ -140,6 +149,8 @@ export const PRODUCTS: Product[] = [
   {
     slug: "azimuth",
     name: "Azimuth Compass",
+    heroScreenshot: "/azimuth-android-01.jpg",
+    heroScreenshotAlt: "Azimuth Compass on Android showing the compass dial with a bearing of 015° true, NNE",
     type: "mobile",
     status: "live",
     hasPage: true,
@@ -269,26 +280,45 @@ export const PRODUCTS: Product[] = [
         body: "Signed-in plans keep a personal library of files you can re-share, instead of re-uploading.",
       },
       {
-        title: "Expiry you control",
-        body: "Set how long a link or room lasts, from an hour up to a year on the larger plans.",
+        title: "Expiry by plan",
+        body: "Files expire on a timer unless you keep them. Paid plans can set longer links, or links that last until you delete them.",
       },
       {
-        title: "Encrypted in transit",
-        body: "Files move over an encrypted connection. [Confirm at-rest encryption wording before claiming it on the page.]",
+        title: "Encryption",
+        body: "Files are encrypted in transit. They're stored on Cloudflare R2, which encrypts them at rest.",
       },
       {
         title: "Private links",
-        body: "Optional end-to-end-encrypted links where the file is encrypted in your browser and the key never reaches the server.",
+        body: "On paid plans, you can send an end-to-end-encrypted link. The file is encrypted in your browser and the key never reaches the server. Up to 1 GB, and the link expires within 24 hours.",
+      },
+    ],
+    privacyRows: [
+      {
+        term: "Ads & tracking",
+        detail:
+          "No ads, no tracking and no advertising ID. Paid plans cover the storage and bandwidth.",
+      },
+      {
+        term: "Where it's stored",
+        detail:
+          "The app and database run in Canada. Files are stored on Cloudflare R2 in Oceania.",
+      },
+      {
+        term: "Accounts",
+        detail:
+          "Guests can send and receive files, and open or join rooms, without an account.",
+      },
+      {
+        term: "Deleting your data",
+        detail:
+          "Delete your account any time, in the app or on the web.",
       },
     ],
     privacyUrl: "https://justsent.app/privacy",
+    termsUrl: "https://justsent.app/terms",
+    accountUrl: "https://justsent.app/delete-account",
     operatedBy: "RAVENCI Solutions",
-    aboutHeading: "How it's built",
-    aboutParagraphs: [
-      "JustSent is a web app today, and the iPhone and Android app is in development. Files are stored on Cloudflare R2 and the app runs on my own servers.",
-      "There are no ads. Paid plans cover the storage and bandwidth.",
-    ],
-    supportEmail: "hello@madstone.dev",
+    supportEmail: "support@justsent.app",
     notify: {
       label: "Let me know when the app's out",
       key: "justsent",
