@@ -99,6 +99,22 @@ export default function AppTemplate({ product }: { product: Product }) {
                       Get it on Google Play
                     </a>
                   )}
+                  {!product.store?.appStore &&
+                    product.store?.appStoreComingSoon && (
+                      <span className="inline-flex items-center gap-2 rounded-[14px] border border-dark-line px-6 py-[15px] text-[15px] font-semibold text-dark-muted">
+                        Coming soon to the App Store
+                      </span>
+                    )}
+                  {product.externalUrl && (
+                    <a
+                      href={product.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2 py-[15px] text-[15px] font-semibold text-bg no-underline hover:text-accent-dark"
+                    >
+                      {product.externalLabel ?? "Open the web app"} →
+                    </a>
+                  )}
                 </>
               ) : (
                 product.externalUrl && (

@@ -54,6 +54,8 @@ export interface CrewMember {
 export interface StoreLinks {
   appStore?: string;
   googlePlay?: string;
+  /** Shows a non-link "Coming soon to the App Store" badge while there's no listing. */
+  appStoreComingSoon?: boolean;
 }
 
 export interface NotifySignup {
@@ -261,14 +263,19 @@ export const PRODUCTS: Product[] = [
     heroScreenshot: "/justsent-welcome.png",
     heroScreenshotAlt: "JustSent on iPhone showing the welcome screen: A shared room for files, with Open a room, Join a room, Receive a file and Send a file buttons",
     type: "mobile",
-    status: "in-development",
+    status: "live",
     hasPage: true,
     tagline:
       "Send someone a file, or open a room where everyone can drop files and chat.",
     heroBody:
-      "Send a file with a short code or link, no sign-up needed to receive it. Or open a room where a few people can drop files, chat and see what's landed. It runs in the browser now, and I'm working on an iPhone and Android app.",
-    platforms: ["Web", "iPhone & Android (in development)"],
-    statusLabel: "Web now · Mobile in development",
+      "Send a file with a short code or link, no sign-up needed to receive it. Or open a room where a few people can drop files, chat and see what's landed. It's on the web and Android now, and the iPhone app is nearly there.",
+    platforms: ["Web", "Android", "iPhone (coming soon)"],
+    statusLabel: "Web & Android now · iPhone soon",
+    store: {
+      googlePlay:
+        "https://play.google.com/store/apps/details?id=com.madstonedev.justsent",
+      appStoreComingSoon: true,
+    },
     externalUrl: "https://justsent.app",
     externalLabel: "Open JustSent",
     features: [
@@ -325,12 +332,12 @@ export const PRODUCTS: Product[] = [
     operatedBy: "RAVENCI Solutions",
     supportEmail: "support@justsent.app",
     notify: {
-      label: "Let me know when the app's out",
+      label: "Let me know when it's on iPhone",
       key: "justsent",
     },
     seoTitle: "JustSent",
     seoDescription:
-      "JustSent lets you send a file with a short code, or open a room where everyone can drop files and chat. Web app now, with an iPhone and Android app in development.",
+      "JustSent lets you send a file with a short code, or open a room where everyone can drop files and chat. On the web and Android now, with the iPhone app coming soon.",
     ogTagline: "Send a file, or open a room.",
   },
 
