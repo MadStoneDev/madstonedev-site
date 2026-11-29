@@ -103,9 +103,14 @@ export default function HomePage() {
             <div className="flex aspect-square items-center justify-center rounded-[28px] bg-ink text-accent-dark">
               <Compass size={72} strokeWidth={1.5} aria-label="Azimuth" />
             </div>
-            <div className="flex aspect-square items-center justify-center rounded-[28px] bg-accent text-white">
-              <Send size={72} strokeWidth={1.5} aria-label="JustSent" />
-            </div>
+            <Image
+              src={justsent.logo!}
+              alt="JustSent"
+              width={512}
+              height={512}
+              sizes="(max-width: 768px) 45vw, 240px"
+              className="aspect-square h-auto w-full rounded-[28px]"
+            />
             <div className="flex aspect-square items-center justify-center rounded-[28px] border border-line bg-surface text-ink">
               <FileText size={72} strokeWidth={1.5} aria-label="JustNoted" />
             </div>
@@ -198,9 +203,19 @@ export default function HomePage() {
                 className="flex flex-col gap-[18px] rounded-[28px] border border-line bg-surface p-8"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-ink text-bg">
-                    <Icon size={30} strokeWidth={1.8} aria-hidden="true" />
-                  </div>
+                  {product.logo ? (
+                    <Image
+                      src={product.logo}
+                      alt=""
+                      width={64}
+                      height={64}
+                      className="h-16 w-16 rounded-2xl"
+                    />
+                  ) : (
+                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-ink text-bg">
+                      <Icon size={30} strokeWidth={1.8} aria-hidden="true" />
+                    </div>
+                  )}
                   <Chip variant="solid">{product.statusLabel}</Chip>
                 </div>
                 <h3 className="m-0 font-display text-3xl tracking-[-0.02em]">

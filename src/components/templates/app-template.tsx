@@ -37,11 +37,21 @@ export default function AppTemplate({ product }: { product: Product }) {
         <section className="site-container flex flex-wrap items-center gap-16 py-[88px]">
           <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
             <div className="flex items-center gap-4">
-              <div className="flex h-[72px] w-[72px] items-center justify-center rounded-[18px] border border-dark-line bg-dark-surface-2">
-                <span className="font-display text-2xl font-bold text-accent-dark">
-                  {product.name.charAt(0)}
-                </span>
-              </div>
+              {product.logo ? (
+                <Image
+                  src={product.logo}
+                  alt=""
+                  width={72}
+                  height={72}
+                  className="h-[72px] w-[72px] rounded-[18px]"
+                />
+              ) : (
+                <div className="flex h-[72px] w-[72px] items-center justify-center rounded-[18px] border border-dark-line bg-dark-surface-2">
+                  <span className="font-display text-2xl font-bold text-accent-dark">
+                    {product.name.charAt(0)}
+                  </span>
+                </div>
+              )}
               <div className="flex flex-col gap-1">
                 <span className="font-display text-xl font-semibold">
                   {product.name}

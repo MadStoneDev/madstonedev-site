@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 import SiteHeader, { type HeaderLink } from "@/components/site/site-header";
 import SiteFooter from "@/components/site/site-footer";
 import Chip from "@/components/site/chip";
@@ -53,9 +55,22 @@ export default function WebTemplate({ product }: { product: Product }) {
               </div>
             )}
           </div>
-          <div className="flex aspect-video w-full items-center justify-center rounded-[28px] border border-line bg-surface font-mono text-[13px] text-muted">
-            [Screenshot — {product.name}]
-          </div>
+          {product.heroScreenshot ? (
+            <div className="relative aspect-video w-full overflow-hidden rounded-[28px] border border-line bg-surface">
+              <Image
+                src={product.heroScreenshot}
+                alt={product.heroScreenshotAlt ?? `${product.name} screenshot`}
+                fill
+                sizes="(max-width: 1280px) 100vw, 1200px"
+                priority
+                className="object-cover object-top"
+              />
+            </div>
+          ) : (
+            <div className="flex aspect-video w-full items-center justify-center rounded-[28px] border border-line bg-surface font-mono text-[13px] text-muted">
+              [Screenshot — {product.name}]
+            </div>
+          )}
         </section>
 
         {/* Features */}

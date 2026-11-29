@@ -117,8 +117,10 @@ export interface Product {
   plans?: Plan[];
   plansNote?: string;
 
-  // App template content
-  /** Phone screenshot shown in the hero device frame (path under /public). */
+  // App / web template content
+  /** Square app logo (path under /public). Replaces the letter/icon tiles. */
+  logo?: string;
+  /** Hero screenshot (path under /public): phone frame on app pages, wide panel on web pages. */
   heroScreenshot?: string;
   heroScreenshotAlt?: string;
 
@@ -255,6 +257,9 @@ export const PRODUCTS: Product[] = [
   {
     slug: "justsent",
     name: "JustSent",
+    logo: "/justsent-logo.png",
+    heroScreenshot: "/justsent-welcome.png",
+    heroScreenshotAlt: "JustSent on iPhone showing the welcome screen: A shared room for files, with Open a room, Join a room, Receive a file and Send a file buttons",
     type: "mobile",
     status: "in-development",
     hasPage: true,
@@ -553,6 +558,8 @@ export const PRODUCTS: Product[] = [
   {
     slug: "qrmory",
     name: "QRmory",
+    heroScreenshot: "/qrmory-home.png",
+    heroScreenshotAlt: "The QRmory home page: QR codes that don't play games, with the website QR code creator and a live preview",
     type: "web",
     status: "live",
     hasPage: true,
@@ -635,6 +642,8 @@ export const PRODUCTS: Product[] = [
   {
     slug: "justreel",
     name: "JustReel",
+    heroScreenshot: "/justreel-home.png",
+    heroScreenshotAlt: "The JustReel home page: Never lose track of your TV life again, with a grid of show and film posters",
     type: "web",
     status: "live",
     hasPage: true,
@@ -705,6 +714,8 @@ export const PRODUCTS: Product[] = [
   {
     slug: "iloveboardgames",
     name: "iLoveBoardGames",
+    heroScreenshot: "/iloveboardgames-home.png",
+    heroScreenshotAlt: "The iLoveBoardGames home page: a featured game carousel with Trending on BGG and Top Rated rows of board game covers",
     type: "web",
     status: "live",
     hasPage: true,
